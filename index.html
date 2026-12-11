@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seller Net Sheet Calculator</title>
+<style>
+  :root {
+  color-scheme: dark;
+  --navy: #8ab4e8;
+  --blue: #6fa5df;
+  --ink: #e2e8f0;
+  --muted: #94a3b8;
+  --line: #334155;
+  --surface: #1e293b;
+  --bg: #0f172a;
+  --green: #4ade80;
+  --red: #f87171;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 32px 18px 48px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.page { max-width: 1050px; margin: 0 auto; }
+
+header {
+  background: linear-gradient(115deg, #172d49, #234d78);
+  color: white;
+  border-radius: 16px;
+  padding: 25px 28px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25);
+}
+
+header h1 {
+  margin: 0 0 5px;
+  font-size: clamp(23px, 4vw, 31px);
+  letter-spacing: -.5px;
+}
+
+header p { margin: 0; color: #cbdcf0; }
+
+.top-grid {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.15);
+}
+
+h2 {
+  margin: 0 0 17px;
+  font-size: 18px;
+  color: var(--navy);
+}
+
+h3 {
+  margin: 23px 0 12px;
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 16px;
+}
+
+.field { min-width: 0; }
+
+label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #cbd5e1;
+}
+
+.input-wrap { position: relative; }
+
+.prefix, .suffix {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.prefix { left: 11px; }
+.suffix { right: 11px; }
+
+input {
+  width: 100%;
+  height: 42px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #111c2e;
+  color: #f1f5f9;
+  padding: 9px 11px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+input.money { padding-left: 26px; }
+input.percent { padding-right: 29px; }
+
+input:focus {
+  outline: 3px solid rgba(96,165,250,.18);
+  border-color: #60a5fa;
+  background: #17253a;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.net-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.net-label {
+  color: var(--muted);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 12px;
+}
+
+.net-value {
+  margin: 9px 0 4px;
+  font-size: clamp(34px, 6vw, 50px);
+  font-weight: 800;
+  letter-spacing: -1.8px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.net-value.negative { color: var(--red); }
+
+.net-caption {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.credit-left {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #451d26;
+  border: 1px solid #7f303b;
+  border-radius: 9px;
+  color: #fca5a5;
+  font-weight: 650;
+  display: none;
+}
+
+.credit-left.show { display: block; }
+
+.summary {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  color: #cbd5e1;
+}
+
+.summary-row strong {
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary-row.total {
+  border-top: 1px solid var(--line);
+  margin-top: 7px;
+  padding-top: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.fees { margin-top: 18px; }
+
+.fee-section {
+  border-top: 1px solid var(--line);
+  padding-top: 2px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+button {
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 10px 15px;
+  background: #29384d;
+  color: #e2e8f0;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+button.primary {
+  background: #2563a6;
+  border-color: #2563a6;
+  color: white;
+}
+
+button:hover {
+  background: #3b4c63;
+  border-color: #64748b;
+}
+
+button.primary:hover {
+  background: #3478bd;
+  border-color: #3478bd;
+}
+
+.note {
+  margin-top: 17px;
+  padding: 12px 14px;
+  background: #26364c;
+  border: 1px solid #384b63;
+  border-radius: 9px;
+  color: #b6c5d8;
+  font-size: 12px;
+}
+
+footer {
+  color: #718096;
+  font-size: 12px;
+  margin: 18px 3px 0;
+}
+
+.toggle-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.toggle-btn {
+  flex: 1;
+  padding: 12px 10px;
+  border: 2px solid #475569;
+  border-radius: 10px;
+  background: #172235;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+  text-align: center;
+  transition: all .15s ease;
+}
+
+.toggle-btn:hover { border-color: #60a5fa; }
+
+.toggle-btn.active {
+  background: #2563a6;
+  border-color: #3b82c4;
+  color: white;
+}
+
+.toggle-btn small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: .85;
+  margin-top: 2px;
+}
+
+@media (max-width: 760px) {
+  body { padding: 16px 12px 30px; }
+  .top-grid { grid-template-columns: 1fr; }
+  .panel { padding: 18px; }
+}
+
+@media (max-width: 440px) {
+  .field-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  :root { color-scheme: light; }
+
+  body {
+    background: white;
+    color: black;
+    padding: 0;
+  }
+
+  header, .panel { box-shadow: none; }
+
+  button, .actions, .toggle-group {
+    display: none !important;
+  }
+
+  .panel {
+    break-inside: avoid;
+    background: white;
+    color: black;
+  }
+
+  .summary-row,
+  .summary-row strong,
+  label,
+  h2, h3 {
+    color: black;
+  }
+
+  input {
+    background: white;
+    color: black;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Seller Net Sheet Calculator</h1>
+    <p>Adjust the sale price, payoffs, and fees to estimate your proceeds at closing.</p>
+  </header>
+
+  <div class="top-grid">
+    <section class="panel">
+      <h2>Sale details</h2>
+      <div class="field-grid">
+        <div class="field">
+          <label for="salePrice">Sale price</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="salePrice" type="text" inputmode="decimal" value="520,000.00"></div>
+        </div>
+      </div>
+
+      <h3>Payoffs at closing</h3>
+      <div class="field-grid">
+        <div class="field">
+          <label for="mortgage">Mortgage</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="mortgage" type="text" inputmode="decimal" value="478,000.00"></div>
+        </div>
+        <div class="field">
+          <label for="solar">Solar</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="solar" type="text" inputmode="decimal" value="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="acUnit">AC Unit</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="acUnit" type="text" inputmode="decimal" value="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="creditCards">Credit Cards</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="creditCards" type="text" inputmode="decimal" value="0.00"></div>
+        </div>
+      </div>
+
+      <h3>Commission arrangement</h3>
+      <div class="toggle-group">
+        <button type="button" class="toggle-btn" id="oneRealtorBtn">
+          1 Realtor
+          <small>3% total</small>
+        </button>
+        <button type="button" class="toggle-btn active" id="twoRealtorsBtn">
+          2 Realtors
+          <small>4.5% combined</small>
+        </button>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="buyerRate">Buyer broker fee</label>
+          <div class="input-wrap"><input class="percent" id="buyerRate" type="number" min="0" step="0.1" value="2.5"><span class="suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="brokerRate">Listing broker fee</label>
+          <div class="input-wrap"><input class="percent" id="brokerRate" type="number" min="0" step="0.1" value="2"><span class="suffix">%</span></div>
+        </div>
+      </div>
+      <div class="hint" id="commissionHint">Currently set for 2 Realtors (2.5% + 2% = 4.5%)</div>
+
+      <h3>Title fees</h3>
+      <div class="field-grid">
+        <div class="field"><label for="ownersTitle">Owner's title policy</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="ownersTitle" type="text" inputmode="decimal" value="2,675.00"></div></div>
+        <div class="field"><label for="closingFee">Closing fee</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="closingFee" type="text" inputmode="decimal" value="375.00"></div></div>
+        <div class="field"><label for="titleSearch">Title search</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="titleSearch" type="text" inputmode="decimal" value="85.00"></div></div>
+        <div class="field"><label for="lienSearch">Municipal lien search</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="lienSearch" type="text" inputmode="decimal" value="125.00"></div></div>
+      </div>
+
+      <h3>Other closing costs</h3>
+      <div class="field-grid">
+        <div class="field">
+          <label for="docRate">Documentary stamp tax</label>
+          <div class="input-wrap"><input class="percent" id="docRate" type="number" min="0" step="0.01" value="0.70"><span class="suffix">%</span></div>
+          <div class="hint">Applied to the sale price (estimate).</div>
+        </div>
+        <div class="field">
+          <label for="otherFees">Other fixed closing costs</label>
+          <div class="input-wrap"><span class="prefix">$</span><input class="money" id="otherFees" type="text" inputmode="decimal" value="0.00"></div>
+        </div>
+      </div>
+
+      <h3>Tax adjustments</h3>
+      <div class="field-grid">
+        <div class="field"><label for="adValorem">Ad valorem tax debit</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="adValorem" type="text" inputmode="decimal" value="43.56"></div></div>
+        <div class="field"><label for="nonAdValorem">Non-ad valorem tax debit</label><div class="input-wrap"><span class="prefix">$</span><input class="money" id="nonAdValorem" type="text" inputmode="decimal" value="0.00"></div></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="resetBtn" type="button">Reset to original estimate</button>
+        <button id="printBtn" type="button">Print / Save as PDF</button>
+      </div>
+    </section>
+
+    <aside class="panel net-panel">
+      <div>
+        <div class="net-label">Estimated net at close</div>
+        <div class="net-value" id="netValue">$11,656.44</div>
+        <div class="net-caption" id="netCaption">Estimated proceeds after the listed closing costs, payoffs, and tax debits.</div>
+        
+        <div class="credit-left" id="creditLeft">
+          <span id="creditLeftAmount">$0.00</span> still left on credit cards
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="summary-row"><span>Sale price</span><strong id="sumSale">$520,000.00</strong></div>
+        <div class="summary-row"><span>Total closing costs</span><strong id="sumClosing">−$30,300.00</strong></div>
+        <div class="summary-row"><span>Total payoffs</span><strong id="sumPayoffs">−$478,000.00</strong></div>
+        <div class="summary-row"><span>Tax debits</span><strong id="sumTaxes">−$43.56</strong></div>
+        <div class="summary-row total"><span>Net at close</span><strong id="sumNet">$11,656.44</strong></div>
+      </div>
+      <div class="note">
+        <strong>How it is calculated:</strong> Sale price − closing costs − total payoffs − tax debits.  
+        Negative net turns red and shows remaining balance on credit cards.
+      </div>
+    </aside>
+  </div>
+
+  <section class="panel fees">
+    <h2>Closing cost & payoff breakdown</h2>
+    <div class="fee-section">
+      <div class="summary-row"><span>Title fees subtotal</span><strong id="titleSubtotal">$3,260.00</strong></div>
+      <div class="summary-row"><span>Documentary stamp tax</span><strong id="docAmount">$3,640.00</strong></div>
+      <div class="summary-row"><span>Buyer broker fee</span><strong id="buyerAmount">$13,000.00</strong></div>
+      <div class="summary-row"><span>Listing broker fee</span><strong id="brokerAmount">$10,400.00</strong></div>
+      <div class="summary-row"><span>Other fixed closing costs</span><strong id="otherAmount">$0.00</strong></div>
+      <div class="summary-row total"><span>Total closing costs</span><strong id="closingTotal">$30,300.00</strong></div>
+    </div>
+
+    <div class="fee-section" style="margin-top: 18px;">
+      <div class="summary-row"><span>Mortgage</span><strong id="mortgageAmount">$478,000.00</strong></div>
+      <div class="summary-row"><span>Solar</span><strong id="solarAmount">$0.00</strong></div>
+      <div class="summary-row"><span>AC Unit</span><strong id="acAmount">$0.00</strong></div>
+      <div class="summary-row"><span>Credit Cards</span><strong id="creditCardsAmount">$0.00</strong></div>
+      <div class="summary-row total"><span>Total payoffs</span><strong id="payoffsTotal">$478,000.00</strong></div>
+    </div>
+  </section>
+  <footer>Planning estimate only. Actual payoff, prorations, taxes, commissions, and settlement charges may differ. Confirm final figures with your title company or closing agent.</footer>
+</div>
+
+<script>
+(() => {
+  const moneyIds = [
+    'salePrice', 'mortgage', 'solar', 'acUnit', 'creditCards',
+    'ownersTitle', 'closingFee', 'titleSearch', 'lienSearch',
+    'otherFees', 'adValorem', 'nonAdValorem'
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  // ---------- Currency helpers ----------
+  function parseMoney(value) {
+    if (typeof value !== 'string') value = String(value);
+    // Remove everything except digits and decimal point
+    const cleaned = value.replace(/[^0-9.]/g, '');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : Math.max(0, num);
+  }
+
+  function formatMoney(num) {
+    return num.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatMoneyInput(el) {
+    const num = parseMoney(el.value);
+    el.value = formatMoney(num);
+  }
+
+  // ---------- Main calculation ----------
+  function calculate() {
+    const sale        = parseMoney($('salePrice').value);
+    const mortgage    = parseMoney($('mortgage').value);
+    const solar       = parseMoney($('solar').value);
+    const acUnit      = parseMoney($('acUnit').value);
+    const creditCards = parseMoney($('creditCards').value);
+    const totalPayoffs = mortgage + solar + acUnit + creditCards;
+
+    const title = parseMoney($('ownersTitle').value) +
+                  parseMoney($('closingFee').value) +
+                  parseMoney($('titleSearch').value) +
+                  parseMoney($('lienSearch').value);
+
+    const doc     = sale * (parseFloat($('docRate').value) || 0) / 100;
+    const buyer   = sale * (parseFloat($('buyerRate').value) || 0) / 100;
+    const broker  = sale * (parseFloat($('brokerRate').value) || 0) / 100;
+    const other   = parseMoney($('otherFees').value);
+    const closing = title + doc + buyer + broker + other;
+
+    const taxes = parseMoney($('adValorem').value) + parseMoney($('nonAdValorem').value);
+    const net   = sale - closing - totalPayoffs - taxes;
+
+    // Big net number
+    const netEl = $('netValue');
+    netEl.textContent = (net < 0 ? '−' : '') + formatMoney(Math.abs(net));
+    netEl.classList.toggle('negative', net < 0);
+
+    // Credit cards remaining message
+    const creditLeftEl = $('creditLeft');
+    if (net < 0) {
+      $('creditLeftAmount').textContent = formatMoney(Math.abs(net));
+      creditLeftEl.classList.add('show');
+      $('netCaption').textContent = 'Shortfall — not enough to cover all costs and payoffs.';
+    } else {
+      creditLeftEl.classList.remove('show');
+      $('netCaption').textContent = 'Estimated proceeds after the listed closing costs, payoffs, and tax debits.';
+    }
+
+    // Summary
+    const money = n => (n < 0 ? '−' : '') + formatMoney(Math.abs(n));
+    $('sumSale').textContent     = money(sale);
+    $('sumClosing').textContent  = money(-closing);
+    $('sumPayoffs').textContent  = money(-totalPayoffs);
+    $('sumTaxes').textContent    = money(-taxes);
+    $('sumNet').textContent      = money(net);
+
+    // Closing costs breakdown
+    $('titleSubtotal').textContent = money(title);
+    $('docAmount').textContent     = money(doc);
+    $('buyerAmount').textContent   = money(buyer);
+    $('brokerAmount').textContent  = money(broker);
+    $('otherAmount').textContent   = money(other);
+    $('closingTotal').textContent  = money(closing);
+
+    // Payoffs breakdown
+    $('mortgageAmount').textContent    = money(mortgage);
+    $('solarAmount').textContent       = money(solar);
+    $('acAmount').textContent          = money(acUnit);
+    $('creditCardsAmount').textContent = money(creditCards);
+    $('payoffsTotal').textContent      = money(totalPayoffs);
+  }
+
+  // ---------- Currency input behavior ----------
+  moneyIds.forEach(id => {
+    const el = $(id);
+
+    // Format when leaving the field
+    el.addEventListener('blur', () => {
+      formatMoneyInput(el);
+      calculate();
+    });
+
+    // Allow typing freely, recalculate on every change
+    el.addEventListener('input', calculate);
+
+    // On focus → select all for easy editing
+    el.addEventListener('focus', () => {
+      // Optional: remove formatting while editing (cleaner for some people)
+      // const num = parseMoney(el.value);
+      // el.value = num === 0 ? '' : num.toString();
+      el.select();
+    });
+  });
+
+  // Percent fields
+  ['docRate', 'buyerRate', 'brokerRate'].forEach(id => {
+    $(id).addEventListener('input', calculate);
+  });
+
+  // Commission toggle
+  function setCommissionMode(mode) {
+    const oneBtn = $('oneRealtorBtn');
+    const twoBtn = $('twoRealtorsBtn');
+    const hint   = $('commissionHint');
+
+    if (mode === 1) {
+      oneBtn.classList.add('active');
+      twoBtn.classList.remove('active');
+      $('buyerRate').value = 0;
+      $('brokerRate').value = 3;
+      hint.textContent = 'Currently set for 1 Realtor (3% total)';
+    } else {
+      oneBtn.classList.remove('active');
+      twoBtn.classList.add('active');
+      $('buyerRate').value = 2.5;
+      $('brokerRate').value = 2;
+      hint.textContent = 'Currently set for 2 Realtors (2.5% + 2% = 4.5%)';
+    }
+    calculate();
+  }
+
+  $('oneRealtorBtn').addEventListener('click', () => setCommissionMode(1));
+  $('twoRealtorsBtn').addEventListener('click', () => setCommissionMode(2));
+
+  // Reset
+  $('resetBtn').addEventListener('click', () => {
+    const defaults = {
+      salePrice: 520000,
+      mortgage: 478000,
+      solar: 0,
+      acUnit: 0,
+      creditCards: 0,
+      ownersTitle: 2675,
+      closingFee: 375,
+      titleSearch: 85,
+      lienSearch: 125,
+      otherFees: 0,
+      adValorem: 43.56,
+      nonAdValorem: 0
+    };
+
+    Object.entries(defaults).forEach(([id, value]) => {
+      $(id).value = formatMoney(value);
+    });
+
+    $('docRate').value = 0.70;
+    setCommissionMode(2);
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+
+  // Initial run
+  calculate();
+})();
+</script>
+</body>
+</html>
